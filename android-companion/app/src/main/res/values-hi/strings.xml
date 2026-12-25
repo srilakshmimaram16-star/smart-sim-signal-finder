@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Smart SIM Signal Finder</string>
+    <string name="app_tagline">वास्तविक चयनित SIM सेवा मॉनिटर (कंपैनियन ऐप)</string>
+    <string name="select_sim">सक्रिय SIM चुनें</string>
+    <string name="select_language">आवाज़ की भाषा चुनें</string>
+    <string name="start_tracking">शुरू करें</string>
+    <string name="stop_tracking">रोकें</string>
+    <string name="test_alert">ध्वनि, कंपन और वॉइस जांचें</string>
+    <string name="sim_unavailable">लाइव SIM स्थिति उपलब्ध नहीं है (अनुमति दें और SIM चुनें)।</string>
+    <string name="consent_text">मैं बिना फोन नंबर, संपर्क या IMEI/IMSI के अनाम ऑपरेटर, GPS और सिग्नल स्थिति अपलोड करने की सहमति देता/देती हूँ।</string>
+    <string name="download_offline">ऑफ़लाइन कवरेज डाउनलोड करें</string>
+    <string name="sync_records">सहमति वाले रिकॉर्ड अपलोड करें</string>
+    <string name="delete_local">सभी स्थानीय रिकॉर्ड हटाएं</string>
+    <string name="privacy_note">नोट: केवल Wi-Fi या GPS को सेलुलर सेवा का प्रमाण न मानें। चलते समय ट्रैफिक का ध्यान रखें।</string>
+</resources>

@@ -1,0 +1,9 @@
+operator,latitude,longitude,coverage_type,signal_dbm,service_status,source,recorded_at,accuracy_m,landmark
+Jio,17.4486,78.3908,measured,-89,IN_SERVICE,DEMO_SYNTHETIC_NOT_REAL,2026-12-01T10:00:00Z,12,DEMO Point A - Madhapur Road (Fictional)
+Jio,17.4435,78.3772,predicted,,UNKNOWN,DEMO_SYNTHETIC_NOT_REAL,2026-11-28T09:00:00Z,25,DEMO Point B - HITEC Junction (Fictional)
+Airtel,17.4474,78.3762,measured,-85,IN_SERVICE,DEMO_SYNTHETIC_NOT_REAL,2026-12-02T11:30:00Z,10,DEMO Point C - Cyber Towers Area (Fictional)
+Airtel,17.4399,78.3958,predicted,,UNKNOWN,DEMO_SYNTHETIC_NOT_REAL,2026-11-25T14:00:00Z,30,DEMO Point D - Jubilee Checkpost Area (Fictional)
+Vi,17.4411,78.3915,measured,-96,IN_SERVICE,DEMO_SYNTHETIC_NOT_REAL,2026-11-20T08:15:00Z,15,DEMO Point E - Durgam Cheruvu Road (Fictional)
+Vi,17.4510,78.3820,predicted,,UNKNOWN,DEMO_SYNTHETIC_NOT_REAL,2026-11-18T16:45:00Z,35,DEMO Point F - Ayyappa Society Area (Fictional)
+BSNL,17.4450,78.3850,measured,-98,IN_SERVICE,DEMO_SYNTHETIC_NOT_REAL,2026-11-15T12:00:00Z,18,DEMO Point G - Inorbit Link Road (Fictional)
+BSNL,17.4368,78.3885,predicted,,UNKNOWN,DEMO_SYNTHETIC_NOT_REAL,2026-11-10T07:30:00Z,40,DEMO Point H - Kavuri Hills Area (Fictional)

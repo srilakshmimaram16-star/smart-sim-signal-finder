@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b5ed7" />
+  <meta name="description" content="Smart SIM Signal Finder for Jio, Airtel, Vi, and BSNL in India. Find evidence-based nearby coverage points, walk with GPS guidance, and use saved offline records." />
+  <title>Smart SIM Signal Finder</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/static/icons/logo.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+  <!-- Leaflet CSS (OpenStreetMap interactive map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img src="/static/icons/logo.svg" alt="Smart SIM Signal Finder Logo" class="brand-logo" width="46" height="46" />
+        <div>
+          <h1 data-i18n="app_title">Smart SIM Signal Finder</h1>
+          <p class="subtitle" data-i18n="app_subtitle">Evidence-based coverage search &amp; walking guidance for India</p>
+        </div>
+      </div>
+      <div class="header-badges" aria-live="polite">
+        <span id="onlineStatusBadge" class="badge badge-info">Online</span>
+        <span id="offlineSavedBadge" class="badge badge-neutral">Saved: None</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Honest Browser vs SIM Status Banner (No fake signal bars!) -->
+    <section class="card status-strip" aria-label="Device and SIM status">
+      <div class="status-cell">
+        <span class="status-label" data-i18n="gps_status_label">Browser GPS</span>
+        <strong id="gpsStatusText" class="status-value">Not requested</strong>
+        <small id="gpsCoordsText" class="muted">--</small>
+      </div>
+      <div class="status-cell">
+        <span class="status-label" data-i18n="sim_status_label">Selected SIM Service</span>
+        <strong id="simStatusText" class="status-value sim-unavailable">Live SIM status unavailable in browser</strong>
+        <small class="muted" data-i18n="sim_limit_note">GPS/Wi-Fi cannot confirm cellular service. Use Android app for real SIM reading.</small>
+      </div>
+      <div class="status-cell">
+        <span class="status-label" data-i18n="data_status_label">Coverage Data Source</span>
+        <strong id="dataModeText" class="status-value">Real data only</strong>
+        <small id="providerStatusText" class="muted">Checking backend...</small>
+      </div>
+    </section>
+
+    <!-- Global Warning / Demo / Error Banner -->
+    <div id="globalAlert" class="alert hidden" role="alert">
+      <span id="globalAlertText"></span>
+      <button id="globalAlertRetry" class="btn btn-sm btn-outline hidden" type="button" data-i18n="retry">Retry</button>
+    </div>
+
+    <!-- Primary Controls Card -->
+    <section class="card controls-card">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="operatorSelect" data-i18n="select_operator">Select SIM Operator</label>
+          <div class="operator-pills" role="group" aria-label="SIM operator">
+            <button type="button" class="pill active" data-operator="Jio">Jio</button>
+            <button type="button" class="pill" data-operator="Airtel">Airtel</button>
+            <button type="button" class="pill" data-operator="Vi">Vi</button>
+            <button type="button" class="pill" data-operator="BSNL">BSNL</button>
+          </div>
+          <select id="operatorSelect" class="sr-only" aria-label="SIM Operator">
+            <option value="Jio" selected>Jio</option>
+            <option value="Airtel">Airtel</option>
+            <option value="Vi">Vi</option>
+            <option value="BSNL">BSNL</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="languageSelect" data-i18n="select_language">Select Language</label>
+          <select id="languageSelect" class="input-lg">
+            <option value="en">English (en-IN)</option>
+            <option value="te">తెలుగు - Telugu (te-IN)</option>
+            <option value="hi">हिन्दी - Hindi (hi-IN)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="radiusSelect" data-i18n="search_radius">Search Radius</label>
+          <select id="radiusSelect" class="input-lg">
+            <option value="500">500 m</option>
+            <option value="1000" selected>1 km</option>
+            <option value="2000">2 km</option>
+            <option value="5000">5 km</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="findSignalBtn" class="btn btn-primary btn-lg" type="button" data-i18n="find_nearby_signal">
+          Find Nearby Signal
+        </button>
+        <button id="startNavBtn" class="btn btn-success btn-lg" type="button" disabled data-i18n="start_navigation">
+          Start Navigation
+        </button>
+        <button id="stopNavBtn" class="btn btn-danger btn-lg" type="button" disabled data-i18n="stop_navigation">
+          Stop Navigation
+        </button>
+        <button id="toggleVoiceBtn" class="btn btn-outline btn-lg" type="button" data-i18n="enable_voice">
+          Enable Voice
+        </button>
+        <button id="testVoiceBtn" class="btn btn-outline btn-lg" type="button" data-i18n="test_voice">
+          Test Voice
+        </button>
+        <button id="saveOfflineBtn" class="btn btn-outline btn-lg" type="button" data-i18n="save_offline">
+          Save Area Offline
+        </button>
+      </div>
+
+      <div id="demoToggleRow" class="demo-row hidden">
+        <label class="checkbox-label">
+          <input type="checkbox" id="includeDemoCheckbox" />
+          <span data-i18n="demo_mode_label">Include synthetic DEMO test points (NOT real coverage — testing only)</span>
+        </label>
+      </div>
+
+      <!-- Voice settings & missing voice warning -->
+      <div class="voice-bar">
+        <div class="voice-control">
+          <label for="voiceSelect" data-i18n="voice_label">Speech Voice</label>
+          <select id="voiceSelect" class="input-sm"></select>
+        </div>
+        <div class="voice-control">
+          <label for="speechRateInput"><span data-i18n="speech_rate">Rate</span>: <strong id="speechRateValue">1.0x</strong></label>
+          <input type="range" id="speechRateInput" min="0.7" max="1.4" step="0.1" value="1.0" />
+        </div>
+        <div id="voiceWarning" class="inline-warning hidden" role="status"></div>
+      </div>
+
+      <div id="loadingBar" class="loading-bar hidden" aria-live="polite">
+        <span class="spinner"></span>
+        <span id="loadingText">Working...</span>
+      </div>
+    </section>
+
+    <!-- Map + Live Navigation Arrow Panel -->
+    <section class="two-col">
+      <div class="card map-card">
+        <div class="card-header">
+          <h2 data-i18n="live_map_title">Live Coverage Map</h2>
+          <div class="map-legend">
+            <span class="legend-dot dot-measured"></span> <small data-i18n="legend_measured">Measured</small>
+            <span class="legend-dot dot-predicted"></span> <small data-i18n="legend_predicted">Predicted</small>
+            <span class="legend-dot dot-tower"></span> <small data-i18n="legend_tower">Tower Ref</small>
+            <span class="legend-dot dot-demo"></span> <small>DEMO</small>
+          </div>
+        </div>
+        <div id="map" class="map-container" aria-label="Interactive OpenStreetMap"></div>
+        <p class="muted small-note" data-i18n="map_disclaimer">
+          Map tiles © OpenStreetMap contributors. A landmark or nearby tower does not guarantee mobile signal.
+        </p>
+      </div>
+
+      <div class="card nav-card">
+        <h2 data-i18n="navigation_title">Walking Guidance</h2>
+
+        <div id="arrowBox" class="arrow-box">
+          <div id="directionArrow" class="direction-arrow hidden" aria-hidden="true">↑</div>
+          <div id="noHeadingNotice" class="no-heading-notice">
+            <span data-i18n="heading_unavailable_idle">Select a coverage point to start guidance.</span>
+          </div>
+          <p id="nextInstructionText" class="instruction-text">--</p>
+          <span id="routeKindBadge" class="badge badge-neutral">No active route</span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric">
+            <span class="metric-label" data-i18n="straight_distance">Straight-line</span>
+            <strong id="straightDistanceText">--</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-i18n="route_distance">Walking route</span>
+            <strong id="routeDistanceText">--</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-i18n="walking_time">Est. walk time</span>
+            <strong id="walkingTimeText">--</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-i18n="direction_label">Direction</span>
+            <strong id="bearingText">--</strong>
+          </div>
+        </div>
+
+        <div id="navWarningBox" class="alert alert-warning hidden" role="alert"></div>
+        <div id="arrivalBanner" class="alert alert-info hidden" role="status"></div>
+
+        <p class="safety-note" data-i18n="traffic_safety">
+          Safety: Always watch traffic, footpaths, and surroundings while walking. Do not stare at your screen.
+        </p>
+      </div>
+    </section>
+
+    <!-- Coverage Candidates List -->
+    <section class="card">
+      <div class="card-header">
+        <h2 data-i18n="candidates_title">Nearby Coverage Candidates</h2>
+        <button id="loadOfflineCandidatesBtn" class="btn btn-sm btn-outline" type="button" data-i18n="load_saved_offline">
+          Search Saved Offline Data
+        </button>
+      </div>
+      <div id="candidatesEmpty" class="empty-state">
+        <p data-i18n="candidates_empty">No search run yet. Choose your operator and click "Find Nearby Signal".</p>
+      </div>
+      <div id="candidatesList" class="candidates-grid"></div>
+    </section>
+
+    <!-- AI Assistant + Recharge Plans -->
+    <section class="two-col">
+      <div class="card ai-card">
+        <div class="card-header">
+          <h2 data-i18n="ai_title">AI Signal &amp; SIM Assistant</h2>
+          <span id="aiModeBadge" class="badge badge-neutral">Checking...</span>
+        </div>
+        <p class="muted small-note" data-i18n="ai_disclaimer">
+          AI replies are informational only and never override real coverage data, walking routes, or native SIM readings.
+        </p>
+        <div class="quick-prompts">
+          <button type="button" class="chip" data-prompt="My SIM has no signal. Where should I walk?">No signal: where to walk?</button>
+          <button type="button" class="chip" data-prompt="Am I walking in the correct direction?">Check my direction</button>
+          <button type="button" class="chip" data-prompt="Read the next instruction aloud.">Next instruction</button>
+          <button type="button" class="chip" data-prompt="How do I check official recharge plans for my operator?">Recharge plans</button>
+        </div>
+        <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+        <form id="chatForm" class="chat-form">
+          <input
+            type="text"
+            id="chatInput"
+            class="input-lg"
+            placeholder="Ask about Jio, Airtel, Vi, BSNL, plans, or navigation..."
+            maxlength="1500"
+            required
+          />
+          <button id="micBtn" class="btn btn-outline btn-icon" type="button" title="Voice input (may require online service)" aria-label="Voice input">
+            🎤
+          </button>
+          <button id="sendChatBtn" class="btn btn-primary" type="submit" data-i18n="send">Send</button>
+        </form>
+        <small id="micStatus" class="muted"></small>
+      </div>
+
+      <div class="card plans-card">
+        <div class="card-header">
+          <h2 data-i18n="plans_title">Official Recharge Plans</h2>
+          <div class="plans-filters">
+            <select id="planTypeFilter" class="input-sm">
+              <option value="all">Prepaid &amp; Postpaid</option>
+              <option value="prepaid">Prepaid</option>
+              <option value="postpaid">Postpaid</option>
+            </select>
+            <input type="text" id="planCircleFilter" class="input-sm" placeholder="Circle (e.g. AP &amp; TS)" />
+            <button id="refreshPlansBtn" class="btn btn-sm btn-outline" type="button" data-i18n="refresh">Refresh</button>
+          </div>
+        </div>
+        <p class="muted small-note" data-i18n="plans_honesty">
+          Prices are never guessed or invented. Unverified entries link directly to official operator portals so you can confirm for your telecom circle.
+        </p>
+        <div id="plansList" class="plans-list"></div>
+      </div>
+    </section>
+
+    <!-- Admin CSV Import (Authorized only) -->
+    <section class="card admin-card">
+      <details>
+        <summary class="admin-summary" data-i18n="admin_import_title">Authorized Admin: Import Verified Coverage CSV</summary>
+        <div class="admin-body">
+          <p class="muted small-note">
+            Required columns: <code>operator, latitude, longitude, coverage_type, source, recorded_at</code>.
+            Optional: <code>signal_dbm, service_status, accuracy_m, landmark</code>.
+            Requires server <code>ADMIN_API_TOKEN</code>.
+          </p>
+          <form id="csvImportForm" class="admin-form">
+            <input type="password" id="adminTokenInput" class="input-sm" placeholder="Admin API Token" autocomplete="off" required />
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" required />
+            <label class="checkbox-label">
+              <input type="checkbox" id="csvIsDemoCheckbox" />
+              <span>Mark imported rows as DEMO (not real coverage)</span>
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm">Validate &amp; Import CSV</button>
+          </form>
+          <div id="csvImportResult" class="small-note"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>
+        <strong>Smart SIM Signal Finder</strong> — Supports Jio, Airtel, Vi, and BSNL (India).
+        Browser GPS and internet do not confirm cellular service. For real SIM detection, use the Android Companion App.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Pass non-secret runtime flags to frontend JS -->
+  <script>
+    window.APP_CONFIG = {{ app_config | tojson }};
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/static/js/i18n.js"></script>
+  <script src="/static/js/offline.js"></script>
+  <script src="/static/js/location.js"></script>
+  <script src="/static/js/voice.js"></script>
+  <script src="/static/js/navigation.js"></script>
+  <script src="/static/js/ai-chat.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "description": "Official Indian telecom operator reference URLs and regulatory coverage portals. Prices are intentionally omitted unless verified from an official source and stamped with last_verified_at.",
+    "compiled_date": "2026-12-25",
+    "note": "Plans vary by telecom circle (LSA), prepaid vs postpaid status, and promotional window. Always confirm on the official operator site or app before recharging."
+  },
+  "operators": {
+    "Jio": {
+      "official_site": "https://www.jio.com/",
+      "prepaid_plans_url": "https://www.jio.com/selfcare/plans/mobility/prepaid-plans-home/",
+      "postpaid_plans_url": "https://www.jio.com/selfcare/plans/mobility/postpaid-plans-home/",
+      "support_url": "https://www.jio.com/help/home",
+      "coverage_portal_note": "Reliance Jio provides an interactive coverage portal via jio.com. Public consumer maps do not offer an unrestricted free JSON API.",
+      "technologies": ["4G VoLTE", "5G True 5G (SA)"],
+      "typical_mcc_mnc_notes": "MCC 405 with multiple circle-specific MNC codes (e.g. 840, 854-874 depending on circle). Verify against live Android TelephonyManager / OpenCelliD MCC-MNC tables.",
+      "circle_dependent": true
+    },
+    "Airtel": {
+      "official_site": "https://www.airtel.in/",
+      "prepaid_plans_url": "https://www.airtel.in/recharge-online",
+      "postpaid_plans_url": "https://www.airtel.in/myplan-infinity/",
+      "support_url": "https://www.airtel.in/help",
+      "coverage_portal_note": "Bharti Airtel publishes a consumer network coverage portal as mandated by TRAI QoS norms. No unrestricted free public REST API is provided.",
+      "technologies": ["2G", "4G LTE / VoLTE", "5G Plus (NSA)"],
+      "typical_mcc_mnc_notes": "MCC 404/405 with circle-specific MNC codes (e.g. 404-10, 404-45, 404-49, 404-90, etc.).",
+      "circle_dependent": true
+    },
+    "Vi": {
+      "official_site": "https://www.myvi.in/",
+      "prepaid_plans_url": "https://www.myvi.in/prepaid/best-prepaid-plans-daily-data-calls",
+      "postpaid_plans_url": "https://www.myvi.in/postpaid/postpaid-plans",
+      "support_url": "https://www.myvi.in/help-support",
+      "coverage_portal_note": "Vodafone Idea (Vi) provides consumer coverage information on myvi.in. No unrestricted free public REST API is provided.",
+      "technologies": ["2G", "4G LTE / VoLTE", "5G (select circles)"],
+      "typical_mcc_mnc_notes": "MCC 404/405 across legacy Vodafone and Idea circle MNC codes (e.g. 404-01, 404-05, 404-20, 404-84, etc.).",
+      "circle_dependent": true
+    },
+    "BSNL": {
+      "official_site": "https://www.bsnl.co.in/",
+      "prepaid_plans_url": "https://portal.bsnl.in/myportal/quickrecharge.m",
+      "postpaid_plans_url": "https://www.bsnl.co.in/",
+      "support_url": "https://www.bsnl.co.in/",
+      "coverage_portal_note": "BSNL operates circle-specific portals and coverage maps. No unrestricted free public REST API is provided.",
+      "technologies": ["2G", "3G (select areas)", "4G (expanding rollout)"],
+      "typical_mcc_mnc_notes": "MCC 404 with circle-specific MNC codes (e.g. 404-51, 404-53, 404-54, 404-62, 404-71, 404-73, etc.).",
+      "circle_dependent": true
+    }
+  },
+  "regulatory_and_open_sources": [
+    {
+      "name": "TRAI Network Anubhav",
+      "url": "https://anubhav.trai.gov.in/",
+      "machine_readable_api": false,
+      "notes": "Interactive hexagonal grid coverage & experience portal for Jio, Airtel, Vi, BSNL."
+    },
+    {
+      "name": "Open Government Data India (data.gov.in)",
+      "url": "https://data.gov.in/",
+      "machine_readable_api": true,
+      "notes": "Contains historical TRAI crowdsourced mobile speed/performance CSV datasets by LSA/circle, not real-time street-level coverage points."
+    },
+    {
+      "name": "OpenCelliD",
+      "url": "https://opencellid.org/",
+      "machine_readable_api": true,
+      "notes": "Crowdsourced cell tower coordinates (API key required; bulk CSV downloads available). Tower presence indicates nearby infrastructure, NOT guaranteed live voice/data coverage."
+    }
+  ]
+}

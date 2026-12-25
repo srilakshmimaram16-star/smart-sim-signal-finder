@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.SmartSimFinder" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#0B5ED7</item>
+        <item name="colorSecondary">#15803D</item>
+    </style>
+</resources>

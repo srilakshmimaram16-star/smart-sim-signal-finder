@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: smart-sim-signal-finder
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python migrations/init_db.py
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: ENABLE_DEMO_DATA
+        value: "false"
+      - key: COVERAGE_PROVIDER
+        value: "database"
+      - key: ROUTING_PROVIDER
+        value: "none"
+      - key: LLM_PROVIDER
+        value: "none"
+      # Set these manually in the Render Dashboard (Environment tab):
+      - key: ADMIN_API_TOKEN
+        sync: false
+      - key: OPENCELLID_API_KEY
+        sync: false
+      - key: ORS_API_KEY
+        sync: false
+      - key: OSRM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      # Optional persistent PostgreSQL database URL (recommended for production).
+      # Render's free web filesystem resets on every deploy/restart.
+      - key: DATABASE_URL
+        sync: false
+
+# Optional: Uncomment the block below on Render to provision a managed PostgreSQL database
+# and replace DATABASE_URL above with fromDatabase.
+# databases:
+#   - name: smart-sim-db
+#     plan: free
+#     databaseName: smart_sim_finder
+#     user: smart_sim_user

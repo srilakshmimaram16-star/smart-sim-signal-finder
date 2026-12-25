@@ -1,0 +1,43 @@
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Python virtual environments & cache
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases & generated runtime data
+*.db
+*.sqlite
+*.sqlite3
+instance/
+data/uploads/
+*.log
+
+# VS Code & OS files
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Android Studio / Gradle generated files
+android-companion/.gradle/
+android-companion/build/
+android-companion/app/build/
+android-companion/local.properties
+android-companion/.idea/
+android-companion/*.iml
+android-companion/app/*.iml
+android-companion/*.jks
+android-companion/*.keystore
+android-companion/captures/
