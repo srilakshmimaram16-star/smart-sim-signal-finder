@@ -146,8 +146,16 @@ class OpenCelliDProvider(CoverageProvider):
                 "OpenCelliD API key is not configured (OPENCELLID_API_KEY). Live tower lookup skipped."
             ]
 
-        min_lat, min_lon, max_lat, max_lon = bounding_box(lat, lon, radius_m)
-        # OpenCelliD getInArea endpoint supports small bboxes (<4M sq m, ~2km x 2km).
+        # OpenCelliD getInArea endpoint enforces a max bbox area (<4M sq m, ~2km x 2km).
+        # Clamp API query box to 950m radius (~3.6 sq km) so 2km/5km searches still work cleanly.
+        api_radius_m = min(radius_m, 950)
+        warnings: list[str] = []
+        if radius_m > 950:
+            warnings.append(
+                f"OpenCelliD free area lookup is limited to ~950 m around you (requested {radius_m} m). "
+                "Local database/CSV records are still searched for the full radius."
+            )
+        min_lat, min_lon, max_lat, max_lon = bounding_box(lat, lon, api_radius_m)
         bbox_str = f"{min_lat:.6f},{min_lon:.6f},{max_lat:.6f},{max_lon:.6f}"
         url = f"{self.base_url}/cell/getInArea"
         params = {
@@ -159,18 +167,22 @@ class OpenCelliDProvider(CoverageProvider):
         try:
             resp = requests.get(url, params=params, timeout=self.timeout_s)
         except requests.RequestException as exc:
-            return [], [f"OpenCelliD request failed: {exc.__class__.__name__}. No tower data returned."]
+            warnings.append(f"OpenCelliD request failed: {exc.__class__.__name__}. No tower data returned.")
+            return [], warnings
 
         if resp.status_code != 200:
-            return [], [f"OpenCelliD returned HTTP {resp.status_code}. Check API key or search area size."]
+            warnings.append(f"OpenCelliD returned HTTP {resp.status_code}. Check API key or search area size.")
+            return [], warnings
 
         try:
             payload = resp.json()
         except ValueError:
-            return [], ["OpenCelliD returned non-JSON data."]
+            warnings.append("OpenCelliD returned non-JSON data.")
+            return [], warnings
 
         if isinstance(payload, dict) and payload.get("error"):
-            return [], [f"OpenCelliD API notice: {payload.get('error')}"]
+            warnings.append(f"OpenCelliD API notice: {payload.get('error')}")
+            return [], warnings
 
         cells = payload.get("cells", []) if isinstance(payload, dict) else []
         op_mncs = OPERATOR_MNC_MAP.get(operator, {})
@@ -222,7 +234,6 @@ class OpenCelliDProvider(CoverageProvider):
                 }
             )
 
-        warnings: list[str] = []
         if results:
             warnings.append(
                 "OpenCelliD provides crowdsourced cell tower coordinates, NOT verified live signal or voice coverage. "

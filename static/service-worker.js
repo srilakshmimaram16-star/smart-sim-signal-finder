@@ -3,7 +3,7 @@
  * Respects map tile caching terms: does NOT bulk-cache OpenStreetMap tiles.
  */
 
-const CACHE_NAME = "smart-sim-finder-shell-v1";
+const CACHE_NAME = "smart-sim-finder-shell-v2";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

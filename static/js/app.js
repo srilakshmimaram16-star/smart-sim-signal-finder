@@ -18,6 +18,7 @@
   let map = null;
   let userMarker = null;
   let accuracyCircle = null;
+  let searchRadiusCircle = null;
   let candidateLayer = null;
   let routeLayer = null;
 
@@ -125,10 +126,57 @@
         weight: 1,
         fillOpacity: 0.12,
       }).addTo(map);
-      map.setView(ll, 15);
+      searchRadiusCircle = L.circle(ll, {
+        radius: state.radiusM,
+        color: "#15803d",
+        weight: 1.5,
+        dashArray: "6 6",
+        fillOpacity: 0.04,
+      }).addTo(map);
+      map.fitBounds(searchRadiusCircle.getBounds(), { padding: [24, 24], maxZoom: 16 });
     } else {
       userMarker.setLatLng(ll);
       accuracyCircle.setLatLng(ll).setRadius(pos.accuracy || 20);
+      if (searchRadiusCircle) {
+        searchRadiusCircle.setLatLng(ll).setRadius(state.radiusM);
+      }
+    }
+  }
+
+  function updateActionHint() {
+    const el = document.getElementById("actionHintText");
+    if (!el) return;
+    if (NavEngine.getState().active) {
+      el.textContent = I18N.t("hint_nav_active");
+    } else if (state.selectedCandidate) {
+      el.textContent = I18N.t("hint_ready_nav");
+    } else if (state.candidates.length > 0) {
+      el.textContent = I18N.t("hint_select_point");
+    } else if (state.lastSearchResponse && state.lastSearchResponse.status === "no_data") {
+      el.textContent = I18N.t("hint_no_data");
+    } else {
+      el.textContent = I18N.t("hint_step1_find");
+    }
+  }
+
+  async function checkGpsNow() {
+    hideAlert();
+    setLoading(true, "Reading browser GPS...");
+    try {
+      const pos = await LocationHelper.getCurrentPosition();
+      updateGpsUI(pos);
+      if (map && searchRadiusCircle) {
+        map.fitBounds(searchRadiusCircle.getBounds(), { padding: [24, 24], maxZoom: 16 });
+      }
+      showAlert(
+        `GPS active (±${Math.round(pos.accuracy || 0)} m). Tap "Find Nearby Signal" to search coverage around you.`,
+        "success"
+      );
+      updateActionHint();
+    } catch (err) {
+      showAlert(err.message, "error", checkGpsNow);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -199,6 +247,7 @@
   function renderCandidatesList(candidates) {
     const listEl = document.getElementById("candidatesList");
     const emptyEl = document.getElementById("candidatesEmpty");
+    const helpEl = document.getElementById("noDataHelpBox");
     listEl.innerHTML = "";
 
     if (!candidates.length) {
@@ -207,10 +256,12 @@
         operator: state.operator,
         radius: state.radiusM,
       });
+      if (helpEl) helpEl.classList.remove("hidden");
       return;
     }
 
     emptyEl.classList.add("hidden");
+    if (helpEl) helpEl.classList.add("hidden");
     candidates.forEach((c) => {
       const card = document.createElement("article");
       const isRec = c.id === state.recommendedId;
@@ -288,6 +339,7 @@
       candidate.bearing_deg != null ? `${Math.round(candidate.bearing_deg)}° (${candidate.direction || ""})` : "--";
     document.getElementById("nextInstructionText").textContent =
       `Selected: ${candidate.landmark || candidate.source}. Tap Start Navigation.`;
+    updateActionHint();
   }
 
   async function findNearbySignal() {
@@ -340,6 +392,7 @@
       } else if (data.warnings && data.warnings.length) {
         showAlert(data.warnings.join(" "), data.is_demo_mode ? "warning" : "info");
       }
+      updateActionHint();
     } catch (err) {
       showAlert(err.message, "error", findNearbySignal);
     } finally {
@@ -422,6 +475,7 @@
       NavEngine.start(state.selectedCandidate, routeRes, pos);
       document.getElementById("startNavBtn").disabled = true;
       document.getElementById("stopNavBtn").disabled = false;
+      updateActionHint();
 
       LocationHelper.startWatch(
         (updatedPos) => {
@@ -450,6 +504,7 @@
     if (routeLayer) routeLayer.clearLayers();
     document.getElementById("stopNavBtn").disabled = true;
     document.getElementById("startNavBtn").disabled = !state.selectedCandidate;
+    updateActionHint();
     VoiceHelper.speak(I18N.t("nav_stopped"), { priority: 2, key: "nav_stop", cooldownMs: 1000 });
   }
 
@@ -611,8 +666,9 @@
       const resp = await fetch("/api/health");
       const data = await resp.json();
       const cov = data.providers?.coverage?.provider || "database";
-      const rte = data.providers?.routing?.configured ? data.providers.routing.provider : "not configured";
-      provEl.textContent = `Coverage: ${cov} · Routing: ${rte}`;
+      const covNote = cov === "database" ? "DB only (no API key)" : cov;
+      const rte = data.providers?.routing?.configured ? data.providers.routing.provider : "not configured (add ORS_API_KEY)";
+      provEl.textContent = `Coverage: ${covNote} · Routing: ${rte}`;
       if (data.providers?.llm?.configured) {
         aiBadge.textContent = `LLM: ${data.providers.llm.provider}`;
         aiBadge.className = "badge badge-success";
@@ -703,11 +759,16 @@
       state.language = e.target.value;
       I18N.setLang(state.language);
       VoiceHelper.refreshVoices();
+      updateActionHint();
       OfflineStore.savePreferences(state.operator, state.language);
     });
 
     document.getElementById("radiusSelect").addEventListener("change", (e) => {
       state.radiusM = parseInt(e.target.value, 10) || 1000;
+      if (searchRadiusCircle && map) {
+        searchRadiusCircle.setRadius(state.radiusM);
+        map.fitBounds(searchRadiusCircle.getBounds(), { padding: [24, 24], maxZoom: 16 });
+      }
     });
 
     document.getElementById("includeDemoCheckbox").addEventListener("change", (e) => {
@@ -717,6 +778,16 @@
         : "Real data only";
     });
 
+    document.getElementById("checkGpsNowBtn").addEventListener("click", checkGpsNow);
+    document.getElementById("enableCompassBtn").addEventListener("click", async () => {
+      const ok = await LocationHelper.enableCompass();
+      showAlert(
+        ok
+          ? "Compass enabled! Arrow will rotate when navigation starts."
+          : "Compass sensor unavailable or denied on this device. Use map and text directions.",
+        ok ? "success" : "warning"
+      );
+    });
     document.getElementById("findSignalBtn").addEventListener("click", findNearbySignal);
     document.getElementById("startNavBtn").addEventListener("click", startNavigation);
     document.getElementById("stopNavBtn").addEventListener("click", stopNavigation);
@@ -758,6 +829,7 @@
     window.addEventListener("offline", updateOnlineBadge);
 
     updateOnlineBadge();
+    updateActionHint();
     await updateSavedBadge();
     await loadBackendHealth();
     await loadPlans();

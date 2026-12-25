@@ -61,3 +61,28 @@ def test_demo_flag_blocked_when_disabled(app):
     res = search_nearby_coverage(app.config, "Jio", 17.4450, 78.3850, 5000, include_demo=True)
     assert res["is_demo_mode"] is False
     assert any("disabled" in w.lower() for w in res["warnings"])
+
+
+def test_opencellid_bbox_clamped_for_large_radius():
+    from unittest.mock import MagicMock, patch
+    from providers.coverage_provider import OpenCelliDProvider
+
+    provider = OpenCelliDProvider(api_key="test-key")
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "cells": [
+            {"mcc": 405, "mnc": 854, "lat": 17.4455, "lon": 78.3855, "cellid": 123, "radio": "LTE", "range": 500}
+        ]
+    }
+    with patch("providers.coverage_provider.requests.get", return_value=mock_resp) as mock_get:
+        results, warnings = provider.search("Jio", 17.4450, 78.3850, 5000)
+
+    assert len(results) == 1
+    assert results[0]["coverage_type"] == "tower_reference"
+    assert any("950 m" in w for w in warnings)
+    sent_bbox = mock_get.call_args.kwargs["params"]["BBOX"].split(",")
+    lat_span = float(sent_bbox[2]) - float(sent_bbox[0])
+    # ~1.9 km span (~0.017 deg), well below OpenCelliD 4M sq m limit
+    assert lat_span < 0.02
+

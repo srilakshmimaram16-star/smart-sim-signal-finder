@@ -37,6 +37,7 @@
         <span class="status-label" data-i18n="gps_status_label">Browser GPS</span>
         <strong id="gpsStatusText" class="status-value">Not requested</strong>
         <small id="gpsCoordsText" class="muted">--</small>
+        <button id="checkGpsNowBtn" class="btn btn-sm btn-outline gps-btn" type="button" data-i18n="check_gps_now">Check GPS Now</button>
       </div>
       <div class="status-cell">
         <span class="status-label" data-i18n="sim_status_label">Selected SIM Service</span>
@@ -116,6 +117,10 @@
         </button>
       </div>
 
+      <p id="actionHintText" class="action-hint" aria-live="polite" data-i18n="hint_step1_find">
+        Step 1: Tap "Find Nearby Signal" to get your GPS and search coverage. Start Navigation unlocks after selecting a point.
+      </p>
+
       <div id="demoToggleRow" class="demo-row hidden">
         <label class="checkbox-label">
           <input type="checkbox" id="includeDemoCheckbox" />
@@ -170,6 +175,7 @@
           </div>
           <p id="nextInstructionText" class="instruction-text">--</p>
           <span id="routeKindBadge" class="badge badge-neutral">No active route</span>
+          <button id="enableCompassBtn" class="btn btn-sm btn-outline" type="button" data-i18n="enable_compass">Enable Compass</button>
         </div>
 
         <div class="metrics-grid">
@@ -210,6 +216,14 @@
       </div>
       <div id="candidatesEmpty" class="empty-state">
         <p data-i18n="candidates_empty">No search run yet. Choose your operator and click "Find Nearby Signal".</p>
+      </div>
+      <div id="noDataHelpBox" class="setup-checklist hidden">
+        <strong data-i18n="setup_help_title">How to get real coverage points (no fake points are ever invented):</strong>
+        <ul>
+          <li>Increase <strong>Search Radius</strong> (1 km / 2 km / 5 km) and tap <strong>Find Nearby Signal</strong> again.</li>
+          <li>In <strong>Render → Environment</strong>, add free <code>COVERAGE_PROVIDER=composite</code> + <code>OPENCELLID_API_KEY</code> (cell tower reference) and <code>ROUTING_PROVIDER=ors</code> + <code>ORS_API_KEY</code> (walking routes).</li>
+          <li>Or open <strong>Authorized Admin: Import Verified Coverage CSV</strong> below to upload real field-measured points.</li>
+        </ul>
       </div>
       <div id="candidatesList" class="candidates-grid"></div>
     </section>

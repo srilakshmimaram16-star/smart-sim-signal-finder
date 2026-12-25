@@ -333,6 +333,51 @@ body {
   gap: 10px;
 }
 
+@media (max-width: 600px) {
+  .action-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .action-bar #findSignalBtn {
+    grid-column: 1 / -1;
+  }
+}
+
+.gps-btn {
+  margin-top: 6px;
+  align-self: flex-start;
+}
+
+.action-hint {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--blue-soft);
+  border: 1px solid #bfdbfe;
+  color: var(--blue-dark);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.setup-checklist {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #14532d;
+  font-size: 0.88rem;
+}
+
+.setup-checklist ul {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+.setup-checklist li {
+  margin-bottom: 4px;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
